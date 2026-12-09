@@ -1,0 +1,39 @@
+# Import order across inheritance: the child's management entries (and imports) come before the
+# parent's, so a child import wins over a parent import for the same key.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent</artifactId><version>1</version></parent>
+  <artifactId>app</artifactId>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>child-bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies><dependency><groupId>g</groupId><artifactId>lib</artifactId></dependency></dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>parent</artifactId><version>1</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>parent-bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>child-bom</artifactId><version>1</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>1</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>parent-bom</artifactId><version>1</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>2</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== expect
+g:lib 1 MANAGED g:child-bom:1
+no-warnings

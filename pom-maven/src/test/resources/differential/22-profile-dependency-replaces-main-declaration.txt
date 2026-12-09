@@ -1,0 +1,32 @@
+# A default profile's dependency replaces a main-section dependency with the same key, and a
+# profile can supply management for a parent-managed key.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent</artifactId><version>1</version></parent>
+  <artifactId>app</artifactId>
+  <dependencies><dependency><groupId>g</groupId><artifactId>lib</artifactId><version>1</version></dependency></dependencies>
+  <profiles><profile>
+    <id>default</id>
+    <activation><activeByDefault>true</activeByDefault></activation>
+    <dependencyManagement><dependencies>
+      <dependency><groupId>g</groupId><artifactId>other</artifactId><version>9</version></dependency>
+    </dependencies></dependencyManagement>
+    <dependencies>
+      <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>2</version></dependency>
+      <dependency><groupId>g</groupId><artifactId>other</artifactId></dependency>
+    </dependencies>
+  </profile></profiles>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>parent</artifactId><version>1</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>other</artifactId><version>8</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== expect
+g:lib 2 EXPLICIT
+g:other 9 MANAGED g:app:1
+no-warnings

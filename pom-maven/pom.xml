@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.andreygrigoriev</groupId>
+        <artifactId>maven-tools-parent</artifactId>
+        <version>0.1.0</version>
+    </parent>
+    <artifactId>maven-tools-pom-maven</artifactId>
+    <name>maven-tools-pom-maven</name>
+    <description>Effective-POM engine backed by the Apache Maven model builder, used by the tests as the
+        oracle for the custom engine in maven-tools-core.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.andreygrigoriev</groupId>
+            <artifactId>maven-tools-core</artifactId>
+        </dependency>
+        <!-- Apache Maven owns effective-model construction for this engine. -->
+        <dependency>
+            <groupId>org.apache.maven</groupId>
+            <artifactId>maven-model-builder</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <properties>
+        <!--
+          Real-POM corpus for the differential IT: downloaded once from this repository and cached
+          in this directory (or read from the local Maven repository when present).
+        -->
+        <pom-corpus.repository>https://repo1.maven.org/maven2</pom-corpus.repository>
+        <pom-corpus.cache>${user.home}/.cache/maven-tools/pom-corpus</pom-corpus.cache>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <pom-corpus.repository>${pom-corpus.repository}</pom-corpus.repository>
+                        <pom-corpus.cache>${pom-corpus.cache}</pom-corpus.cache>
+                        <pom-corpus.local-repository>${settings.localRepository}</pom-corpus.local-repository>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

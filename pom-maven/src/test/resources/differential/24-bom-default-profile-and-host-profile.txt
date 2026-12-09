@@ -1,0 +1,39 @@
+# An imported BOM's activeByDefault profile contributes management; its host-activated profile is
+# reported. A profile that is activeByDefault and also has a host activator still applies.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId></dependency>
+    <dependency><groupId>g</groupId><artifactId>both</artifactId></dependency>
+  </dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>bom</artifactId><version>1</version><packaging>pom</packaging>
+  <profiles>
+    <profile>
+      <id>bom-default</id>
+      <activation><activeByDefault>true</activeByDefault></activation>
+      <dependencyManagement><dependencies>
+        <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>5</version></dependency>
+      </dependencies></dependencyManagement>
+    </profile>
+    <profile>
+      <id>bom-jdk</id>
+      <activation><activeByDefault>true</activeByDefault><jdk>[17,)</jdk></activation>
+      <dependencyManagement><dependencies>
+        <dependency><groupId>g</groupId><artifactId>both</artifactId><version>6</version></dependency>
+      </dependencies></dependencyManagement>
+    </profile>
+  </profiles>
+</project>
+=== expect
+g:lib 5 MANAGED g:bom:1
+g:both 6 MANAGED g:bom:1
+warning bom-jdk

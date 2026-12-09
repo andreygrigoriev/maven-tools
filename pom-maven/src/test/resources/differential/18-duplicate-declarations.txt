@@ -1,0 +1,16 @@
+# Duplicate declarations: the last duplicate dependency wins; for duplicate management entries the
+# first one with a version is injected.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>managed</artifactId><version>1</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>managed</artifactId><version>2</version></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>dup</artifactId><version>1</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>dup</artifactId><version>2</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>managed</artifactId></dependency>
+  </dependencies>
+</project>

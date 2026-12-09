@@ -1,0 +1,21 @@
+# Item 2: a property defined in the parent references a property only the child defines.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent</artifactId><version>1</version></parent>
+  <artifactId>app</artifactId>
+  <properties><child.lib.version>5</child.lib.version></properties>
+  <dependencies><dependency><groupId>g</groupId><artifactId>lib</artifactId></dependency></dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>parent</artifactId><version>1</version><packaging>pom</packaging>
+  <properties><lib.version>${child.lib.version}</lib.version></properties>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>${lib.version}</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== expect
+g:lib 5 MANAGED g:parent:1
+no-warnings

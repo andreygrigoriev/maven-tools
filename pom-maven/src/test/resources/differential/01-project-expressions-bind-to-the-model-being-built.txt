@@ -1,0 +1,46 @@
+# Item 1 / P1: project.version, project.groupId and parent.version inside a parent, the child and an
+# imported BOM. A parent's ${project.version} binds to the child (inheritance happens before
+# interpolation); an imported BOM's binds to the BOM (it is built as its own model).
+=== pom
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent</artifactId><version>1</version></parent>
+  <artifactId>app</artifactId>
+  <version>2</version>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>h</groupId><artifactId>bom</artifactId><version>7</version><type>pom</type><scope>import</scope></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib-a</artifactId></dependency>
+    <dependency><groupId>g</groupId><artifactId>lib-b</artifactId><version>${project.parent.version}</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>lib-c</artifactId><version>${parent.version}</version></dependency>
+    <dependency><groupId>h</groupId><artifactId>lib-d</artifactId></dependency>
+    <dependency><groupId>h</groupId><artifactId>lib-e</artifactId></dependency>
+    <dependency><groupId>${project.groupId}</groupId><artifactId>lib-f</artifactId><version>${project.version}</version></dependency>
+  </dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>parent</artifactId><version>1</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib-a</artifactId><version>${project.version}</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>h</groupId><artifactId>bom</artifactId><version>7</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>h</groupId><artifactId>lib-d</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>${project.groupId}</groupId><artifactId>lib-e</artifactId><version>${pom.version}</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== expect
+g:lib-a 2 MANAGED g:parent:1
+g:lib-b 1 EXPLICIT
+g:lib-c 1 EXPLICIT
+h:lib-d 7 MANAGED h:bom:7
+h:lib-e 7 MANAGED h:bom:7
+g:lib-f 2 EXPLICIT
+no-warnings

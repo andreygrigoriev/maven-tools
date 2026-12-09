@@ -1,0 +1,48 @@
+# Item 11 / P5: an imported BOM walks its own parent (properties and management), and a BOM that
+# imports another BOM contributes that BOM's entries (spring-cloud-dependencies, Jakarta BOMs).
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>from-bom</artifactId></dependency>
+    <dependency><groupId>g</groupId><artifactId>from-bom-parent</artifactId></dependency>
+    <dependency><groupId>g</groupId><artifactId>from-nested</artifactId></dependency>
+  </dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>bom-parent</artifactId><version>3</version></parent>
+  <artifactId>bom</artifactId><version>1</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>from-bom</artifactId><version>${shared.version}</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>nested-bom</artifactId><version>${nested.version}</version><type>pom</type><scope>import</scope></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>bom-parent</artifactId><version>3</version><packaging>pom</packaging>
+  <properties><shared.version>10</shared.version><nested.version>4</nested.version></properties>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>from-bom-parent</artifactId><version>${project.version}</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>nested-bom</artifactId><version>4</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>from-nested</artifactId><version>${project.version}.0</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>from-bom</artifactId><version>0</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== expect
+g:from-bom 10 MANAGED g:bom:1
+g:from-bom-parent 1 MANAGED g:bom-parent:3
+g:from-nested 4.0 MANAGED g:nested-bom:4
+no-warnings

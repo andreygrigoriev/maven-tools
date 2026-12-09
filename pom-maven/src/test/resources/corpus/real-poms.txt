@@ -1,0 +1,47 @@
+# Real POMs for PomCorpusIT: each is resolved as a root by the Maven oracle and the custom engine.
+# Parents and imported BOMs are fetched as needed (local repository, then download cache, then
+# Maven Central). One groupId:artifactId:version per line.
+
+# Spring Boot: starter parent and dependencies BOM (the largest import graph in common use)
+org.springframework.boot:spring-boot-starter-parent:2.7.18
+org.springframework.boot:spring-boot-starter-parent:3.3.5
+org.springframework.boot:spring-boot-starter-parent:3.4.1
+org.springframework.boot:spring-boot-starter-parent:4.0.8
+org.springframework.boot:spring-boot-starter-parent:4.1.2
+org.springframework.boot:spring-boot-dependencies:2.7.18
+org.springframework.boot:spring-boot-dependencies:3.4.1
+org.springframework.boot:spring-boot-dependencies:4.1.2
+# Spring Cloud and Spring AI BOMs (BOMs with parents and nested imports; P1, P5)
+org.springframework.cloud:spring-cloud-dependencies:2021.0.3
+org.springframework.cloud:spring-cloud-dependencies:2025.1.3
+org.springframework.ai:spring-ai-bom:1.1.2
+org.springframework.ai:spring-ai-bom:2.0.2
+# Jakarta EE and Jackson BOMs
+jakarta.platform:jakarta.jakartaee-bom:9.1.0
+jakarta.platform:jakarta.jakartaee-bom:10.0.0
+com.fasterxml.jackson:jackson-bom:2.13.5
+com.fasterxml.jackson:jackson-bom:2.19.4
+com.fasterxml.jackson:jackson-bom:2.22.4
+# Quarkus and Micronaut BOMs
+io.quarkus:quarkus-bom:3.20.0
+io.micronaut.platform:micronaut-platform:4.8.2
+# Apache parents and commons
+org.apache:apache:35
+org.apache:apache:40
+org.apache.maven:maven-parent:45
+org.apache.commons:commons-parent:85
+org.apache.commons:commons-lang3:3.18.0
+commons-io:commons-io:2.20.0
+# Guava, Netty, Kotlin and other widely imported BOMs
+com.google.guava:guava:33.4.8-jre
+io.netty:netty-bom:4.1.116.Final
+io.netty:netty-bom:4.2.19.Final
+org.jetbrains.kotlin:kotlin-bom:2.2.21
+org.junit:junit-bom:5.13.4
+org.junit:junit-bom:6.0.3
+io.micrometer:micrometer-bom:1.16.7
+org.testcontainers:testcontainers-bom:1.20.4
+io.grpc:grpc-bom:1.80.0
+org.eclipse.jetty:jetty-bom:12.1.14
+io.projectreactor:reactor-bom:2025.0.8
+org.apache.logging.log4j:log4j-bom:2.25.5

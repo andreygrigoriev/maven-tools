@@ -1,0 +1,23 @@
+# Item 13: a <project> with groupId and version only on <parent>.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent</artifactId><version>3.1</version></parent>
+  <artifactId>app</artifactId>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>${project.groupId}</groupId><artifactId>sibling</artifactId><version>${project.version}</version></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>sibling</artifactId></dependency>
+    <dependency><groupId>${groupId}</groupId><artifactId>other</artifactId><version>${version}</version></dependency>
+  </dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>parent</artifactId><version>3.1</version><packaging>pom</packaging>
+</project>
+=== expect
+g:sibling 3.1 MANAGED g:app:3.1
+g:other 3.1 EXPLICIT
+no-warnings

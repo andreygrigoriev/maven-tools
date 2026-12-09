@@ -1,0 +1,43 @@
+# Item 16: build plugins, plugin management and plugin-level dependencies, with literal and
+# root-property versions and the owning plugin tracked.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent</artifactId><version>1</version></parent>
+  <artifactId>app</artifactId>
+  <properties><checkstyle.version>10.0</checkstyle.version><compiler.version>3.13.0</compiler.version></properties>
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>${compiler.version}</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>${inherited.plugin.version}</version>
+        <dependencies>
+          <dependency><groupId>com.puppycrawl.tools</groupId><artifactId>checkstyle</artifactId><version>${checkstyle.version}</version></dependency>
+        </dependencies>
+      </plugin>
+    </plugins>
+    <pluginManagement><plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version>
+        <dependencies><dependency><groupId>g</groupId><artifactId>tool</artifactId><version>2</version></dependency></dependencies>
+      </plugin>
+    </plugins></pluginManagement>
+  </build>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>parent</artifactId><version>1</version><packaging>pom</packaging>
+  <properties><inherited.plugin.version>3.6.0</inherited.plugin.version><compiler.version>3.11.0</compiler.version></properties>
+  <build><pluginManagement><plugins>
+    <plugin><artifactId>maven-compiler-plugin</artifactId><version>${compiler.version}</version></plugin>
+  </plugins></pluginManagement></build>
+</project>
+=== expect
+no-dependencies
+no-warnings

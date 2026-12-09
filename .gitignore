@@ -1,0 +1,44 @@
+CLAUDE.md
+demo
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+logs
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### VS Code ###
+.vscode/
+
+# Environment variables file
+.env
+
+# Claude Code config (ignore most, but keep commands for sharing)
+.claude/*
+!.claude/commands/
+
+# Internal planning documents
+improvement.md
+.DS_Store
+
+# Python cache artifacts (vendored agent subproject)
+__pycache__/
+.pytest_cache/
+.venv/
+*.egg-info/
+agents/copilot-maven-tools-agent/build/
+
+# Local AI agent scratch (skills, AGENTS.md memory, etc.)
+.agents/
+AGENTS.md

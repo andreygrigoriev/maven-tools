@@ -1,0 +1,20 @@
+# Item 9 / P7: coordinates written as ${lib.group} are interpolated before keying, in the
+# dependency and in the management entry.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <properties><lib.group>g</lib.group><lib.name>lib</lib.name><lib.type>test-jar</lib.type></properties>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>${lib.group}</groupId><artifactId>${lib.name}</artifactId><version>2</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>3</version><type>${lib.type}</type></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>${lib.group}</groupId><artifactId>${lib.name}</artifactId></dependency>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><type>test-jar</type></dependency>
+  </dependencies>
+</project>
+=== expect
+g:lib 2 MANAGED g:app:1
+g:lib 3 MANAGED g:app:1
+no-warnings

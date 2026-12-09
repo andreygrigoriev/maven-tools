@@ -1,0 +1,30 @@
+# Item 12 / P6: parent A has parent B, B has parent A.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent-a</artifactId><version>1</version></parent>
+  <artifactId>app</artifactId>
+  <dependencies><dependency><groupId>g</groupId><artifactId>lib</artifactId></dependency></dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent-b</artifactId><version>1</version></parent>
+  <artifactId>parent-a</artifactId><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>1</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent-a</artifactId><version>1</version></parent>
+  <artifactId>parent-b</artifactId><packaging>pom</packaging>
+</project>
+=== expect
+warning The parents form a cycle
+g:lib 1 MANAGED g:parent-a:1
+=== intended-difference
+Maven rejects a parent cycle as a fatal model error, so the Maven engine fails the whole
+resolution with "Maven could not build this POM". The design (P6) requires the custom engine to
+terminate with a warning instead; the result is flagged as partial by that warning.

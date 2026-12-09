@@ -1,0 +1,23 @@
+# Item 5 / P3: direct management lib:2 declared after an import that manages lib:1. Direct and
+# inherited management is assembled first; imports only fill gaps. Document order does not matter.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>2</version></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies><dependency><groupId>g</groupId><artifactId>lib</artifactId></dependency></dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>bom</artifactId><version>1</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>1</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== expect
+g:lib 2 MANAGED g:app:1
+no-warnings

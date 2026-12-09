@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: which-version-and-why
+expected_outcome: |
+  States that jackson-databind resolves to 2.18.2, managed by the Jackson BOM
+  (com.fasterxml.jackson:jackson-bom:2.18.2) imported through Spring Boot 3.4.1's
+  spring-boot-dependencies, and that the PostgreSQL driver resolves to 42.7.4, managed by
+  spring-boot-dependencies 3.4.1.
+context:
+  scaffold_script: place-files.sh

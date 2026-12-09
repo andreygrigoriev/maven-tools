@@ -1,0 +1,19 @@
+# Item 15 / P9: an unresolvable placeholder stays a placeholder, produces a warning and is never
+# treated as a version, whether it is declared directly or reached through management.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>managed</artifactId><version>${undefined.managed}</version></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>direct</artifactId><version>${undefined.direct}</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>managed</artifactId></dependency>
+    <dependency><groupId>g</groupId><artifactId>resolved</artifactId><version>1</version></dependency>
+  </dependencies>
+</project>
+=== expect
+g:resolved 1 EXPLICIT
+warning Could not resolve version for g:direct
+warning No version for g:managed

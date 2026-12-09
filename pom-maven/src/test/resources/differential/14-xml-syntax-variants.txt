@@ -1,0 +1,49 @@
+# Item 14: a namespaced <project> (default namespace, as Maven writes it), comments, CDATA,
+# character and entity references and whitespace in values. Fixtures without a namespace cover
+# the non-namespaced form.
+=== pom
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- leading comment -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId>
+  <artifactId>app</artifactId>
+  <version>1</version>
+  <parent>
+    <groupId>g</groupId><artifactId>parent</artifactId><version>1</version>
+  </parent>
+  <properties>
+    <cdata.version><![CDATA[2.0]]></cdata.version>
+    <entity.version>3&#46;0</entity.version>
+    <spaced.version>
+      4.0
+    </spaced.version>
+  </properties>
+  <dependencies>
+    <!-- a comment between dependencies -->
+    <dependency>
+      <version>${cdata.version}</version>
+      <artifactId>cdata</artifactId>
+      <groupId>g</groupId>
+    </dependency>
+    <dependency><groupId>g</groupId><artifactId>entity</artifactId><version>${entity.version}</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>spaced</artifactId><version>${spaced.version}</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>amp</artifactId><version>5&amp;6</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>from-parent</artifactId></dependency>
+  </dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>parent</artifactId><version>1</version><packaging>pom</packaging>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>from-parent</artifactId><version><![CDATA[7]]></version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== expect
+g:cdata 2.0 EXPLICIT
+g:entity 3.0 EXPLICIT
+g:spaced 4.0 EXPLICIT
+g:amp 5&6 EXPLICIT
+g:from-parent 7 MANAGED g:parent:1
+no-warnings

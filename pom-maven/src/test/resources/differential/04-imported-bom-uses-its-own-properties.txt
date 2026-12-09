@@ -1,0 +1,24 @@
+# Item 4 / P2: the BOM defines lib.version=1, the importer lib.version=9, the BOM manages
+# ${lib.version}. Importer properties do not leak into an imported BOM: Maven says 1.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <properties><lib.version>9</lib.version></properties>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies><dependency><groupId>g</groupId><artifactId>lib</artifactId></dependency></dependencies>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>bom</artifactId><version>1</version><packaging>pom</packaging>
+  <properties><lib.version>1</lib.version></properties>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>${lib.version}</version></dependency>
+  </dependencies></dependencyManagement>
+</project>
+=== expect
+g:lib 1 MANAGED g:bom:1
+no-warnings

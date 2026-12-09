@@ -1,0 +1,19 @@
+# P9: a parent or BOM that cannot be fetched is a warning, never a silent drop.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>missing-parent</artifactId><version>1</version></parent>
+  <artifactId>app</artifactId>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>missing-bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId></dependency>
+    <dependency><groupId>g</groupId><artifactId>pinned</artifactId><version>2</version></dependency>
+  </dependencies>
+</project>
+=== expect
+g:pinned 2 EXPLICIT
+warning g:missing-parent:1 could not be fetched
+warning g:missing-bom:1 could not be fetched
+warning No version for g:lib

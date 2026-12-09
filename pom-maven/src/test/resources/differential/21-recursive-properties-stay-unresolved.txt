@@ -1,0 +1,15 @@
+# P10: recursive properties are detected, left unresolved and reported; they never become a
+# version.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <properties><a>${b}</a><b>${a}</b><self>${self}${self}</self></properties>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>cyclic</artifactId><version>${a}</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>fine</artifactId><version>1</version></dependency>
+  </dependencies>
+</project>
+=== expect
+g:fine 1 EXPLICIT
+warning Could not resolve version for g:cyclic

@@ -1,0 +1,52 @@
+# Item 10 / P8: an activeByDefault profile adds a dependency, a property and management; profiles
+# with file / os / jdk / property activation are never evaluated and produce a warning.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>g</groupId><artifactId>parent</artifactId><version>1</version></parent>
+  <artifactId>app</artifactId>
+  <properties><lib.version>1</lib.version></properties>
+  <dependencies><dependency><groupId>g</groupId><artifactId>lib</artifactId><version>${lib.version}</version></dependency></dependencies>
+  <profiles>
+    <profile>
+      <id>default</id>
+      <activation><activeByDefault>true</activeByDefault></activation>
+      <properties><lib.version>2</lib.version></properties>
+      <dependencyManagement><dependencies>
+        <dependency><groupId>g</groupId><artifactId>managed-by-profile</artifactId><version>4</version></dependency>
+      </dependencies></dependencyManagement>
+      <dependencies>
+        <dependency><groupId>g</groupId><artifactId>from-profile</artifactId><version>3</version></dependency>
+        <dependency><groupId>g</groupId><artifactId>managed-by-profile</artifactId></dependency>
+      </dependencies>
+    </profile>
+    <profile>
+      <id>host-os</id>
+      <activation><os><family>unix</family></os></activation>
+      <properties><lib.version>99</lib.version></properties>
+    </profile>
+    <profile>
+      <id>never</id>
+      <properties><lib.version>98</lib.version></properties>
+    </profile>
+  </profiles>
+</project>
+=== repo
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>parent</artifactId><version>1</version><packaging>pom</packaging>
+  <profiles>
+    <profile>
+      <id>parent-default</id>
+      <activation><activeByDefault>true</activeByDefault></activation>
+      <dependencyManagement><dependencies>
+        <dependency><groupId>g</groupId><artifactId>parent-profile-managed</artifactId><version>5</version></dependency>
+      </dependencies></dependencyManagement>
+    </profile>
+  </profiles>
+</project>
+=== expect
+g:lib 2 EXPLICIT
+g:from-profile 3 EXPLICIT
+g:managed-by-profile 4 MANAGED g:app:1
+warning host-os

@@ -1,0 +1,22 @@
+# Item 8 / P4: jar, test-jar and classifier entries for the same groupId:artifactId are managed
+# independently: the key is (groupId, artifactId, type, classifier).
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>1</version></dependency>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>2</version><type>test-jar</type></dependency>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><version>3</version><classifier>tests</classifier></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId></dependency>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><type>test-jar</type></dependency>
+    <dependency><groupId>g</groupId><artifactId>lib</artifactId><classifier>tests</classifier></dependency>
+  </dependencies>
+</project>
+=== expect
+g:lib 1 MANAGED g:app:1
+g:lib 2 MANAGED g:app:1
+g:lib 3 MANAGED g:app:1
+no-warnings

@@ -1,0 +1,13 @@
+# Nested expressions such as ${a${b}} are unsupported: they stay unresolved and never become a
+# version.
+=== pom
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>g</groupId><artifactId>app</artifactId><version>1</version>
+  <properties><b>x</b><ax>1</ax></properties>
+  <dependencies>
+    <dependency><groupId>g</groupId><artifactId>nested</artifactId><version>${a${b}}</version></dependency>
+  </dependencies>
+</project>
+=== expect
+warning Could not resolve version for g:nested

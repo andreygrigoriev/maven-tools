@@ -1,0 +1,27 @@
+maven-tools
+Copyright 2026 Andrey Grigoriev
+
+Licensed under the MIT License (see LICENSE).
+
+------------------------------------------------------------------------
+Origin
+------------------------------------------------------------------------
+
+maven-tools started from maven-tools-mcp by Arvind Menon
+(https://github.com/arvindand/maven-tools-mcp, MIT License,
+Copyright 2024-2026 Arvind Menon). The raw POM parser, the resolver
+facade, result assembly and model types derive from that project; their
+source files keep Arvind Menon as @author. The custom effective-model
+engine, the command-line interface, the differential tests and the agent
+skill were written for maven-tools.
+
+------------------------------------------------------------------------
+Third-party attributions
+------------------------------------------------------------------------
+
+The effective POM resolver (com.andreygrigoriev.maven.pom) follows, in its
+algorithm shape (parent chain walking, property interpolation,
+dependencyManagement merge, and <scope>import</scope> BOM resolution), the
+MIT-licensed maxxq-org/maxxq-maven library by Guy Chauliac
+(https://github.com/maxxq-org/maxxq-maven), scoped to declared-dependency
+resolution (no transitive dependency walking).
