@@ -24,7 +24,9 @@ fi
 
 if [[ ${#cmd[@]} -eq 0 ]]; then
   cat >&2 <<MSG
-maven-tools executable not found. Build it from a maven-tools checkout:
+maven-tools executable not found. Install it with Homebrew (macOS, Linux):
+  brew install andreygrigoriev/tap/maven-tools
+or build it from a checkout of https://github.com/andreygrigoriev/maven-tools:
   ./mvnw -pl cli -am -Pnative-cli package -DskipTests   # native, needs GraalVM 25.0.2+
   ./mvnw -pl cli -am package -DskipTests                 # jar, any JDK 25
 then put cli/target/maven-tools on PATH, or set MAVEN_TOOLS_BIN / MAVEN_TOOLS_HOME.

@@ -158,4 +158,10 @@ class MavenToolsCliTest {
     assertThat(run("--help")).isEqualTo(MavenToolsCli.OK);
     assertThat(out()).contains("maven-tools resolve");
   }
+
+  @Test
+  void versionPrintsTheBuildVersion() {
+    assertThat(run("--version")).isEqualTo(MavenToolsCli.OK);
+    assertThat(out().strip()).matches("maven-tools \\d+\\.\\d+\\.\\d+.*");
+  }
 }

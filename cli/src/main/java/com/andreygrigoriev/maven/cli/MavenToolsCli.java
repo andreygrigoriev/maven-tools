@@ -7,6 +7,7 @@ import com.andreygrigoriev.maven.pom.PomResolutionTimeoutException;
 import com.andreygrigoriev.maven.pom.PomResolver;
 import com.andreygrigoriev.maven.pom.custom.CustomModelEngine;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.function.Function;
 
 /**
@@ -57,7 +59,12 @@ public final class MavenToolsCli {
                              available to the resolution; repeatable
         --timeout SECONDS    Network timeout per request (default: 30)
         -h, --help           Show this help
+        -V, --version        Show the version
       """;
+
+  /** Returned by {@link #parse} for {@code --version}. */
+  private static final Options VERSION_REQUESTED =
+      new Options("--version", false, null, null, false, List.of(), null, List.of());
 
   private final PrintStream out;
   private final PrintStream err;
@@ -104,6 +111,10 @@ public final class MavenToolsCli {
     }
     if (options == null) {
       out.print(USAGE_TEXT);
+      return OK;
+    }
+    if (options == VERSION_REQUESTED) {
+      out.println("maven-tools " + version());
       return OK;
     }
     List<String> poms;
@@ -230,10 +241,25 @@ public final class MavenToolsCli {
     return text.toString().stripTrailing();
   }
 
+  /** The version the build wrote into {@code version.properties}, or {@code unknown}. */
+  static String version() {
+    try (InputStream in = MavenToolsCli.class.getResourceAsStream("version.properties")) {
+      if (in == null) return "unknown";
+      Properties properties = new Properties();
+      properties.load(in);
+      return properties.getProperty("version", "unknown");
+    } catch (IOException ex) {
+      return "unknown";
+    }
+  }
+
   Options parse(String[] args) {
     if (args.length == 0) throw new IllegalArgumentException("missing command");
     String command = args[0];
     if (command.equals("-h") || command.equals("--help") || command.equals("help")) return null;
+    if (command.equals("-V") || command.equals("--version") || command.equals("version")) {
+      return VERSION_REQUESTED;
+    }
     if (!command.equals("resolve") && !command.equals("resolve-all")) {
       throw new IllegalArgumentException("unknown command: " + command);
     }
