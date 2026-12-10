@@ -10,6 +10,7 @@
     <name>maven-tools-parent</name>
     <description>Build aggregator for maven-tools: a command-line effective-POM resolver and the
         agent skill that drives it.</description>
+    <url>https://github.com/andreygrigoriev/maven-tools</url>
     <licenses>
         <license>
             <name>MIT License</name>
@@ -30,6 +31,12 @@
             </roles>
         </contributor>
     </contributors>
+    <scm>
+        <connection>scm:git:https://github.com/andreygrigoriev/maven-tools.git</connection>
+        <developerConnection>scm:git:git@github.com:andreygrigoriev/maven-tools.git</developerConnection>
+        <tag>HEAD</tag>
+        <url>https://github.com/andreygrigoriev/maven-tools</url>
+    </scm>
 
     <modules>
         <!-- Model types, the raw POM parser and the custom resolver. No runtime dependencies. -->
