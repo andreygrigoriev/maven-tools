@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.andreygrigoriev</groupId>
     <artifactId>maven-tools-parent</artifactId>
-    <version>0.2.1</version>
+    <version>0.3.0</version>
     <packaging>pom</packaging>
     <name>maven-tools-parent</name>
     <description>Build aggregator for maven-tools: a command-line effective-POM resolver and the

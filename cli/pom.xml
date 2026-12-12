@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.andreygrigoriev</groupId>
         <artifactId>maven-tools-parent</artifactId>
-        <version>0.2.1</version>
+        <version>0.3.0</version>
     </parent>
     <artifactId>maven-tools-cli</artifactId>
     <name>maven-tools-cli</name>
@@ -128,6 +128,27 @@
                                 <buildArg>--no-fallback</buildArg>
                                 <buildArg>--enable-url-protocols=https</buildArg>
                                 <buildArg>-H:+ReportExceptionStackTraces</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!--
+          Links every library except glibc statically (zlib included). Used with native-cli for
+          the Linux release binaries, which are built on an old glibc by
+          packaging/linux/build-native.sh.
+        -->
+        <profile>
+            <id>native-static-nolibc</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <buildArgs combine.children="append">
+                                <buildArg>--static-nolibc</buildArg>
                             </buildArgs>
                         </configuration>
                     </plugin>

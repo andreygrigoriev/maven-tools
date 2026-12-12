@@ -1,2 +1,5 @@
-/mvnw text eol=lf
+# LF in the working tree on every OS: tests read fixtures byte for byte, and the shell
+# scripts must keep LF to run in Git Bash and in the Linux build container.
+* text=auto eol=lf
 *.cmd text eol=crlf
+*.bat text eol=crlf

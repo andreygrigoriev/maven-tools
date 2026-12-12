@@ -38,6 +38,14 @@ stableVersions: 287
 
 ## Install
 
+Prebuilt native binaries for:
+
+| OS | CPU | Install with | Notes |
+|---|---|---|---|
+| macOS | Apple silicon, Intel | Homebrew, `install.sh` | |
+| Linux | x86_64, arm64 | Homebrew, `install.sh` | Any glibc distribution (glibc 2.28 or older is enough): tested on Debian 10+, Ubuntu 20.04+, RHEL/Rocky 8+ and Amazon Linux 2. No other libraries needed. Not Alpine (musl). |
+| Windows 10/11 | x86_64 (ARM64 through emulation) | Scoop, `install.ps1` | |
+
 ### The skill, for any coding agent
 
 One command installs the skill for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot,
@@ -54,10 +62,10 @@ an agent. `npx skills update` updates it later.
 That's all you need: the first time the agent runs the skill, its launcher downloads the
 `maven-tools` binary for your OS and CPU from this repository's
 [releases](https://github.com/andreygrigoriev/maven-tools/releases), checks its SHA-256 checksum
-and keeps it in `~/.local/share/maven-tools`. If `maven-tools` is already on `PATH` (Homebrew), it
-uses that instead. Set `MAVEN_TOOLS_NO_DOWNLOAD=1` to turn the download off.
+and keeps it in `~/.local/share/maven-tools` (`%LOCALAPPDATA%\maven-tools` on Windows). If
+`maven-tools` is already on `PATH` (Homebrew, Scoop), it uses that instead. Set `MAVEN_TOOLS_NO_DOWNLOAD=1` to turn the download off.
 
-### Without Node.js
+### Without Node.js: macOS and Linux
 
 This script installs the binary and links the skill into every agent it finds on the machine:
 
@@ -74,6 +82,32 @@ Pass options after `bash -s --`:
 | `--uninstall` | Remove everything it installed |
 
 Run it again to upgrade.
+
+### Without Node.js: Windows
+
+In PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/andreygrigoriev/maven-tools/main/install.ps1 | iex
+```
+
+It installs `maven-tools.exe` into `%LOCALAPPDATA%\maven-tools`, adds that folder to your user
+`PATH`, and links the skill into every agent it finds, using directory junctions, so it needs no
+administrator rights. To pass options (`-Agent codex`, `-Version 0.3.0`, `-Uninstall`):
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/andreygrigoriev/maven-tools/main/install.ps1))) -Agent codex
+```
+
+### Scoop (Windows)
+
+```powershell
+scoop bucket add andreygrigoriev https://github.com/andreygrigoriev/homebrew-tap
+scoop install maven-tools
+maven-tools-install-skill        # links the bundled skill into every agent it finds
+```
+
+`scoop update maven-tools` updates the binary and the linked skill together.
 
 ### Claude Code plugin
 

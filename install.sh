@@ -139,6 +139,7 @@ download_release() {
   local os arch
   case "$(uname -s)" in
     Darwin) os=macos ;; Linux) os=linux ;;
+    MINGW* | MSYS* | CYGWIN*) die "on Windows, use install.ps1 in PowerShell: irm https://raw.githubusercontent.com/$REPO/main/install.ps1 | iex" ;;
     *) die "no prebuilt binary for $(uname -s); build from source: https://github.com/$REPO#build-from-source" ;;
   esac
   case "$(uname -m)" in
