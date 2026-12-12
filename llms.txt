@@ -1,0 +1,32 @@
+# maven-tools
+
+> A Maven dependency CLI and agent skill, offered as a lightweight alternative to a Maven MCP server. One native executable tells you which version of each `pom.xml` dependency the build actually uses, which parent or BOM manages it and where to change it. It also reports the latest versions on Maven Central, upgrade plans, CVEs in direct and transitive dependencies, release age, release cadence, licenses, project health and library docs. It needs no JVM, Docker or MCP server.
+
+Install the skill for any Agent Skills agent (Claude Code, Codex, Cursor, Gemini CLI, Copilot and others) with `npx skills add andreygrigoriev/maven-tools`. On first use, the skill's launcher downloads the binary for your OS and CPU and checks its SHA-256. Other install methods are Homebrew (`brew install andreygrigoriev/tap/maven-tools`), Scoop, `install.sh`, `install.ps1` and a Claude Code plugin.
+
+Key facts for using the CLI:
+- Commands: `resolve POM`, `resolve-all POM...`, `upgrades POM`, `latest G:A...`, `exists G:A:V...`, `compare G:A:V... | --pom POM`, `age G:A...`, `releases G:A`, `health G:A[:V]... | --pom POM`, `vulns G:A:V... | --pom POM`, `docs search NAME`, `docs get ID --query Q`.
+- Add `--json` for machine-readable output. Exit status: 0 on success, 1 when something could not be resolved, 2 on a usage error.
+- POM resolution matches Apache Maven Model Builder and covers declared dependencies, not the transitive graph. Only `activeByDefault` profiles apply, and `settings.xml` is not read (use `--repo`). `--offline --cache-dir ~/.m2/repository` resolves from the local Maven repository.
+- POM resolution and `upgrades` read Maven POMs only. The coordinate-based commands work for Gradle, SBT and Mill builds too.
+- Data sources: Maven Central (versions, dates, licenses), OSV.dev (CVEs), deps.dev (transitive graphs), Context7 (docs; `CONTEXT7_API_KEY` raises the rate limit).
+
+## Docs
+
+- [README](https://github.com/andreygrigoriev/maven-tools/blob/main/README.md): install options, usage, options table, comparison with maven-tools-mcp, FAQ
+- [Agent skill (SKILL.md)](https://github.com/andreygrigoriev/maven-tools/blob/main/skills/maven-pom-resolve/SKILL.md): how an agent should find the binary, resolve projects, explain versions, edit POMs and plan upgrades
+- [Architecture](https://github.com/andreygrigoriev/maven-tools/blob/main/docs/architecture.md): modules, resolution flow, network commands, fidelity to Maven, input limits
+- [Changelog](https://github.com/andreygrigoriev/maven-tools/blob/main/CHANGELOG.md): release history
+
+## Install
+
+- [Releases](https://github.com/andreygrigoriev/maven-tools/releases): native binaries for macOS, Linux (x86_64, arm64) and Windows x86_64, with SHA-256 files
+- [install.sh](https://raw.githubusercontent.com/andreygrigoriev/maven-tools/main/install.sh): installs the binary and links the skill into detected agents on macOS and Linux (`--agent`, `--version`, `--uninstall`)
+- [install.ps1](https://raw.githubusercontent.com/andreygrigoriev/maven-tools/main/install.ps1): the same for Windows PowerShell
+- [Homebrew tap and Scoop bucket](https://github.com/andreygrigoriev/homebrew-tap): `andreygrigoriev/tap/maven-tools`
+
+## Optional
+
+- [Custom POM resolver design](https://github.com/andreygrigoriev/maven-tools/blob/main/docs/design/custom-pom-resolver.md): the Maven resolution pitfalls the engine handles
+- [Skill evaluation cases](https://github.com/andreygrigoriev/maven-tools/tree/main/skills/maven-pom-resolve/evals): prompts and graders for the skill
+- [maven-tools-mcp](https://github.com/arvindand/maven-tools-mcp): the MCP server this project started from
