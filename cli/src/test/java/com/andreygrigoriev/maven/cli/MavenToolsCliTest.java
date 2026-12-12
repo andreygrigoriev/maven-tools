@@ -130,7 +130,11 @@ class MavenToolsCliTest {
     assertThat(run("resolve-all", "--json", bad.toString(), good.toString()))
         .isEqualTo(MavenToolsCli.FAILED);
     assertThat(out())
-        .startsWith("[{\"pom\":\"" + bad + "\",\"error\":\"Input is not a valid POM")
+        // JSON escapes the backslashes of a Windows path
+        .startsWith(
+            "[{\"pom\":\""
+                + bad.toString().replace("\\", "\\\\")
+                + "\",\"error\":\"Input is not a valid POM")
         .contains("\"effectiveVersion\":\"2.5\"");
   }
 

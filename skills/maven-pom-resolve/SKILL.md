@@ -1,7 +1,7 @@
 ---
 name: maven-pom-resolve
 description: Maven and JVM dependency intelligence through the native `maven-tools` CLI. Resolves the effective dependency versions of local pom.xml files (parents, imported BOMs such as Spring Boot, properties, dependencyManagement), finds the latest version of any Maven Central artifact, checks that a version exists, plans POM upgrades, scans direct and transitive dependencies for CVEs, and reports release age, license and project health and library docs. Use it whenever the user wants the latest version of a Java, Kotlin or Scala library, adds a dependency (look the version up instead of recalling it), asks which version their build really gets or why, upgrades dependencies, Spring Boot or a BOM, or asks whether dependencies are vulnerable, outdated, abandoned or license-compatible. Also for Gradle, SBT and Mill version, CVE and docs questions. Prefer it to guessing versions or reading POMs by hand.
-compatibility: Needs bash on macOS or Linux and network access to Maven Central. On first use, downloads the maven-tools binary from GitHub releases unless it is already installed.
+compatibility: macOS, Linux (bash) and Windows (PowerShell or Git Bash), with network access to Maven Central. On first use, downloads the maven-tools binary from GitHub releases unless it is already installed.
 ---
 
 # Maven dependency intelligence with `maven-tools`
@@ -48,8 +48,12 @@ $L latest --json com.fasterxml.jackson.core:jackson-databind org.slf4j:slf4j-api
 $L upgrades --json path/to/pom.xml       # upgrade plan with CVE scan
 ```
 
+On Windows, use `scripts\maven-tools.ps1` from PowerShell
+(`& "<skill dir>\scripts\maven-tools.ps1" latest --json G:A`), or the `.sh` launcher from
+Git Bash. Both take the same arguments.
+
 If the launcher exits 127, there's no binary and the download failed or was turned off
-(`MAVEN_TOOLS_NO_DOWNLOAD=1`, no network, a sandbox, Windows). Show the user the install
+(`MAVEN_TOOLS_NO_DOWNLOAD=1`, no network, a sandbox). Show the user the install
 commands it printed, and mention that a sandboxed agent may need network access to
 github.com and repo.maven.apache.org. Don't fall back to guessing versions from the XML
 without telling them.

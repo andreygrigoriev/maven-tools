@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-12
+
+### Added
+
+- Windows x86_64 binaries (`maven-tools-<version>-windows-x86_64.zip`). Install with Scoop (`scoop bucket add andreygrigoriev https://github.com/andreygrigoriev/homebrew-tap`, then `scoop install maven-tools`) or with `install.ps1`, which links the skill into every detected agent through directory junctions, with no administrator rights.
+- `scripts/maven-tools.ps1`, a PowerShell launcher for the skill. The bash launcher also works in Git Bash on Windows.
+- The release workflow tests the Windows package on Windows (install, both launchers, uninstall), and runs the Linux binaries on Debian 10, Ubuntu 20.04, Amazon Linux 2 and Rocky Linux 8.
+
+### Changed
+
+- Linux binaries are built in an Oracle Linux 8 container with everything but glibc linked statically. They used to need glibc 2.34 and a system zlib. They now need glibc 2.28 at most, which the release workflow checks, and no zlib. That covers RHEL 8, Debian 10 and 11, Ubuntu 20.04 and Amazon Linux 2.
+
 ## [0.2.1] - 2026-12-12
 
 ### Added

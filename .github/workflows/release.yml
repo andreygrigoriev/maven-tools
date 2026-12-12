@@ -4,16 +4,26 @@
 # 1. test      ./mvnw verify -Pci on the JVM
 # 2. native    native maven-tools binaries per OS/arch (native-image cannot cross-compile),
 #              smoke-tested, packaged with the agent skill as
-#              maven-tools-<version>-<os>-<arch>.tar.gz plus a .sha256 file
+#              maven-tools-<version>-<os>-<arch>.tar.gz (.zip on Windows) plus a .sha256 file
 # 3. release   GitHub Release with the archives and checksums
-# 4. homebrew  renders packaging/homebrew/maven-tools.rb.in and pushes it to
-#              andreygrigoriev/homebrew-tap (needs the HOMEBREW_TAP_TOKEN secret; skipped for
-#              pre-release tags such as v0.2.0-rc1)
+# 4. homebrew  renders the Homebrew formula (packaging/homebrew) and the Scoop manifest
+#              (packaging/scoop) and pushes them to andreygrigoriev/homebrew-tap, which is also
+#              a Scoop bucket (needs the HOMEBREW_TAP_TOKEN secret; skipped for pre-release tags
+#              such as v0.2.0-rc1)
 name: release
 
 on:
   push:
     tags: ['v*']
+  # a pull request that touches packaging builds and tests every package without releasing
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - packaging/**
+      - install.sh
+      - install.ps1
+      - skills/maven-pom-resolve/scripts/**
+      - cli/pom.xml
 
 permissions:
   contents: read
@@ -29,6 +39,7 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Check that the tag matches the POM version
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           set -eu
           pom=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
@@ -42,54 +53,136 @@ jobs:
         include:
           - { runner: macos-15, os: macos, arch: arm64 }
           - { runner: macos-15-intel, os: macos, arch: x86_64 }
-          # oldest supported Ubuntu: the binary links glibc dynamically, so build against an old one
-          - { runner: ubuntu-22.04, os: linux, arch: x86_64 }
-          - { runner: ubuntu-22.04-arm, os: linux, arch: arm64 }
+          # built in an Oracle Linux 8 container (old glibc, everything else static), so the
+          # binaries run on practically any glibc distribution: see packaging/linux/build-native.sh
+          - { runner: ubuntu-24.04, os: linux, arch: x86_64 }
+          - { runner: ubuntu-24.04-arm, os: linux, arch: arm64 }
+          - { runner: windows-2025, os: windows, arch: x86_64 }
     runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
+      - name: Version
+        run: |
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then v=${GITHUB_REF_NAME#v}
+          else v=$(sed -n 's:^    <version>\(.*\)</version>:\1:p' pom.xml | head -1); fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          echo "version $v"
       - uses: graalvm/setup-graalvm@v1
+        if: matrix.os != 'linux'
         with:
           distribution: graalvm
           java-version: '25'
           cache: maven
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Build native executable
+        if: matrix.os == 'macos'
         run: ./mvnw -B -pl cli -am -Pnative-cli package -DskipTests
+      # native-image finds the Visual Studio build tools that the Windows runner has installed
+      - name: Build native executable (Windows)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        # quoted: PowerShell would otherwise mangle the -D and -P arguments
+        run: .\mvnw.cmd -B -pl cli -am '-Pnative-cli' '-DskipTests' package
+      - name: Build native executable (Linux, in Oracle Linux 8)
+        if: matrix.os == 'linux'
+        run: |
+          set -eu
+          docker run --rm -v "$PWD:/src" -w /src oraclelinux:8 packaging/linux/build-native.sh
+          # the glibc symbol versions the binary needs; fail if a newer glibc crept in
+          newest=$(strings cli/target/maven-tools | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+          echo "needs $newest"
+          [ "$(printf '%s\nGLIBC_2.28\n' "$newest" | sort -V | tail -1)" = GLIBC_2.28 ] \
+            || { echo "::error::binary needs $newest, newer than GLIBC_2.28"; exit 1; }
+          ! strings cli/target/maven-tools | grep -qx 'libz.so.1' \
+            || { echo "::error::binary links zlib dynamically"; exit 1; }
       - name: Smoke test
         run: |
           set -eu
-          B=cli/target/maven-tools
-          version=${GITHUB_REF_NAME#v}
-          machine=$(uname -m)
-          [ "$machine" = aarch64 ] && machine=arm64
-          [ "$machine" = "${{ matrix.arch }}" ] || { echo "::error::runner is $machine, expected ${{ matrix.arch }}"; exit 1; }
+          exe=""; [ "${{ matrix.os }}" = windows ] && exe=.exe
+          B=cli/target/maven-tools$exe
+          version=$VERSION
+          if [ "${{ matrix.os }}" != windows ]; then
+            machine=$(uname -m)
+            [ "$machine" = aarch64 ] && machine=arm64
+            [ "$machine" = "${{ matrix.arch }}" ] || { echo "::error::runner is $machine, expected ${{ matrix.arch }}"; exit 1; }
+          fi
           "$B" --help > /dev/null
-          "$B" --version | tee version.txt
-          grep -qx "maven-tools $version" version.txt || { echo "::error::tag $GITHUB_REF_NAME does not match the binary version"; exit 1; }
+          "$B" --version | tr -d '\r' | tee version.txt
+          grep -qx "maven-tools $version" version.txt || { echo "::error::binary version is not $version"; exit 1; }
           "$B" resolve --sideload pom.xml cli/pom.xml | tee resolve.txt
           grep -q 'junit-jupiter .*managed by org.junit:junit-bom' resolve.txt
+          "$B" latest --json org.slf4j:slf4j-api | tee latest.json
+          grep -q '"status" *: *"success"' latest.json
+      - name: Smoke test on old Linux distributions
+        if: matrix.os == 'linux'
+        run: |
+          set -eu
+          for image in debian:10 ubuntu:20.04 amazonlinux:2 rockylinux:8; do
+            echo "== $image"
+            docker run --rm -v "$PWD/cli/target:/b" "$image" /b/maven-tools --version
+          done
       - name: Package
         run: |
           set -eu
-          name="maven-tools-${GITHUB_REF_NAME#v}-${{ matrix.os }}-${{ matrix.arch }}"
-          mkdir -p "dist/$name"
-          cp cli/target/maven-tools install.sh LICENSE NOTICE "dist/$name/"
-          # the agent skill, without its evaluation cases; the formula installs it to pkgshare
+          name="maven-tools-$VERSION-${{ matrix.os }}-${{ matrix.arch }}"
           mkdir -p "dist/$name/skills"
-          rsync -a --exclude evals skills/maven-pom-resolve "dist/$name/skills/"
+          cp LICENSE NOTICE "dist/$name/"
+          # the agent skill, without its evaluation cases; Homebrew and Scoop install it too
+          cp -R skills/maven-pom-resolve "dist/$name/skills/"
+          rm -rf "dist/$name/skills/maven-pom-resolve/evals"
           cd dist
-          tar -czf "$name.tar.gz" "$name"
-          shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
-          cat "$name.tar.gz.sha256"
+          if [ "${{ matrix.os }}" = windows ]; then
+            cp ../cli/target/maven-tools.exe ../install.ps1 "$name/"
+            7z a -tzip -bso0 "$name.zip" "$name"
+            archive="$name.zip"
+            sha256sum "$archive" > "$archive.sha256"
+          else
+            cp ../cli/target/maven-tools ../install.sh "$name/"
+            tar -czf "$name.tar.gz" "$name"
+            archive="$name.tar.gz"
+            shasum -a 256 "$archive" > "$archive.sha256"
+          fi
+          cat "$archive.sha256"
+      # the packaged zip as a user gets it: install.ps1 links the skill with junctions, and
+      # both launchers find the binary through those links
+      - name: Test the Windows package
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "maven-tools-$env:VERSION-windows-x86_64"
+          $root = Join-Path $env:RUNNER_TEMP 'pkg'
+          Expand-Archive "dist\$name.zip" $root
+          $env:USERPROFILE = Join-Path $env:RUNNER_TEMP 'home'
+          New-Item -ItemType Directory "$env:USERPROFILE\.codex" | Out-Null
+          & "$root\$name\install.ps1" -Agent claude
+          & "$root\$name\install.ps1"
+          $skill = "$env:USERPROFILE\.claude\skills\maven-pom-resolve"
+          if (-not (Test-Path "$env:USERPROFILE\.agents\skills\maven-pom-resolve\SKILL.md")) { throw 'codex link missing' }
+          $which = & "$skill\scripts\maven-tools.ps1" --which
+          Write-Host "ps1 launcher runs $which"
+          if ($which -notlike "*$name\maven-tools.exe") { throw "ps1 launcher picked $which" }
+          & "$skill\scripts\maven-tools.ps1" latest org.slf4j:slf4j-api
+          if ($LASTEXITCODE -ne 0) { throw 'ps1 launcher failed' }
+          & "$env:ProgramFiles\Git\bin\bash.exe" -c "'$($skill -replace '\\','/')/scripts/maven-tools.sh' exists org.slf4j:slf4j-api:2.0.17"
+          if ($LASTEXITCODE -ne 0) { throw 'sh launcher failed' }
+          & "$root\$name\install.ps1" -Uninstall
+          if (Test-Path $skill) { throw 'uninstall left the claude link' }
+          if (Test-Path "$root\$name\skills\maven-pom-resolve\SKILL.md") { Write-Host 'skill source intact' } else { throw 'uninstall deleted the skill source' }
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.os }}-${{ matrix.arch }}
-          path: dist/*.tar.gz*
+          path: |
+            dist/*.tar.gz*
+            dist/*.zip*
           if-no-files-found: error
 
   release:
     needs: native
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -111,7 +204,7 @@ jobs:
 
   homebrew:
     needs: release
-    if: ${{ !contains(github.ref_name, '-') }}
+    if: ${{ startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-') }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check tap token
@@ -125,22 +218,26 @@ jobs:
           pattern: dist-*
           merge-multiple: true
           path: dist
-      - name: Render formula
-        run: packaging/homebrew/render-formula.sh "${GITHUB_REF_NAME#v}" dist > maven-tools.rb
+      - name: Render formula and Scoop manifest
+        run: |
+          set -eu
+          packaging/homebrew/render-formula.sh "${GITHUB_REF_NAME#v}" dist > maven-tools.rb
+          packaging/scoop/render-manifest.sh "${GITHUB_REF_NAME#v}" dist > maven-tools.json
       - uses: actions/checkout@v5
         with:
           repository: andreygrigoriev/homebrew-tap
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: tap
-      - name: Push formula to the tap
+      - name: Push formula and manifest to the tap
         run: |
           set -eu
-          mkdir -p tap/Formula
+          mkdir -p tap/Formula tap/bucket
           cp maven-tools.rb tap/Formula/maven-tools.rb
+          cp maven-tools.json tap/bucket/maven-tools.json
           cd tap
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula/maven-tools.rb
+          git add Formula/maven-tools.rb bucket/maven-tools.json
           if git diff --cached --quiet; then
             echo "formula unchanged"
           else
