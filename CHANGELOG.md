@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-12
+
+### Added
+
+- `npx skills add andreygrigoriev/maven-tools` installs the skill for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode and other Agent Skills agents.
+- `install.sh`, a one-line installer without Node.js. It installs the binary and links the skill into every agent it detects; `--agent`, `--version` and `--uninstall` adjust it.
+- A Claude Code plugin marketplace: `/plugin marketplace add andreygrigoriev/maven-tools`.
+- `maven-tools-install-skill` in the Homebrew package links the bundled skill into every detected agent. The links follow `brew upgrade`.
+
+### Changed
+
+- The skill's launcher downloads the release binary, verified by SHA-256, on first use when none is installed. Set `MAVEN_TOOLS_NO_DOWNLOAD=1` to turn this off.
+- The launcher resolves symlinks, so a linked skill finds the binary of the release or checkout it belongs to.
+- The skill description fits the Agent Skills limit of 1024 characters, and the skill declares its requirements in `compatibility`.
+- `make skill` links the skill into every detected agent (`AGENT=codex` for one); `make unskill` removes the links.
+
 ## [0.2.0] - 2026-12-12
 
 ### Added

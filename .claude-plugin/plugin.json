@@ -1,0 +1,9 @@
+{
+  "name": "maven-tools",
+  "description": "Maven and JVM dependency intelligence: effective versions of pom.xml dependencies (parents, BOMs, properties), latest versions from Maven Central, upgrade plans, CVE scans, release age, license and project health, and library docs. Runs a native CLI, no MCP server.",
+  "author": { "name": "Andrey Grigoriev" },
+  "homepage": "https://github.com/andreygrigoriev/maven-tools",
+  "repository": "https://github.com/andreygrigoriev/maven-tools",
+  "license": "MIT",
+  "keywords": ["maven", "gradle", "java", "dependencies", "pom", "bom", "cve", "spring-boot"]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "maven-tools",
+  "owner": { "name": "Andrey Grigoriev" },
+  "plugins": [
+    {
+      "name": "maven-tools",
+      "source": "./",
+      "description": "Maven and JVM dependency intelligence through the native maven-tools CLI: effective versions, latest versions, upgrades, CVEs, health and docs.",
+      "category": "development"
+    }
+  ]
+}

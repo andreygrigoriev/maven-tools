@@ -74,7 +74,7 @@ jobs:
           set -eu
           name="maven-tools-${GITHUB_REF_NAME#v}-${{ matrix.os }}-${{ matrix.arch }}"
           mkdir -p "dist/$name"
-          cp cli/target/maven-tools LICENSE NOTICE "dist/$name/"
+          cp cli/target/maven-tools install.sh LICENSE NOTICE "dist/$name/"
           # the agent skill, without its evaluation cases; the formula installs it to pkgshare
           mkdir -p "dist/$name/skills"
           rsync -a --exclude evals skills/maven-pom-resolve "dist/$name/skills/"

@@ -8,9 +8,10 @@ CLI_JAR      = $(firstword $(wildcard cli/target/maven-tools-cli-*.jar))
 #   make native GRAALVM_HOME=/path/to/graalvm
 GRAALVM_HOME ?= $(JAVA_HOME)
 
-# Where `make install` puts the native binary and `make skill` links the skill.
+# Where `make install` puts the native binary. `make skill AGENT=codex` links the skill for
+# one agent only; without AGENT, for every agent install.sh finds.
 PREFIX      ?= $(HOME)/.local
-SKILLS_DIR  ?= $(HOME)/.claude/skills
+AGENT       ?=
 
 # Differential fuzzing (`make fuzz`, `make parity`).
 FUZZ_CASES  ?= 20000
@@ -79,13 +80,11 @@ install: native ## Build and install the native binary to $(PREFIX)/bin
 uninstall: ## Remove the installed binary
 	rm -f "$(PREFIX)/bin/maven-tools"
 
-skill: ## Link the agent skill into $(SKILLS_DIR)
-	install -d "$(SKILLS_DIR)"
-	ln -sfn "$(CURDIR)/skills/maven-pom-resolve" "$(SKILLS_DIR)/maven-pom-resolve"
-	@echo "linked $(SKILLS_DIR)/maven-pom-resolve -> $(CURDIR)/skills/maven-pom-resolve"
+skill: ## Link this checkout's skill into every detected agent (AGENT=claude for one)
+	./install.sh $(if $(AGENT),--agent $(AGENT))
 
-unskill: ## Remove the skill link
-	@if [ -L "$(SKILLS_DIR)/maven-pom-resolve" ]; then rm "$(SKILLS_DIR)/maven-pom-resolve"; fi
+unskill: ## Remove the skill links from every agent
+	./install.sh --uninstall
 
 clean: ## Remove build output
 	$(MVNW) -q clean

@@ -10,8 +10,9 @@ agent, Maven dependency intelligence from the command line:
 - release age, release cadence, licenses and project health;
 - library documentation.
 
-It's a single native executable plus an agent skill for Claude Code and other agents, with no MCP
-server, Docker or JVM required.
+It's a single native executable plus an agent skill for Claude Code, Codex, Cursor, Gemini CLI,
+Copilot and other agents, with no MCP server, Docker or JVM required. Install it with
+`npx skills add andreygrigoriev/maven-tools`.
 
 [![CI](https://github.com/andreygrigoriev/maven-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/andreygrigoriev/maven-tools/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -37,38 +38,67 @@ stableVersions: 287
 
 ## Install
 
-### 1. The CLI
+### The skill, for any coding agent
+
+One command installs the skill for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot,
+OpenCode, Windsurf, Goose, Amp and the other agents that read the
+[Agent Skills](https://agentskills.io) format:
+
+```bash
+npx skills add andreygrigoriev/maven-tools
+```
+
+Add `-g` to install it for all your projects instead of the current one, and `-a codex` to pick
+an agent. `npx skills update` updates it later.
+
+That's all you need: the first time the agent runs the skill, its launcher downloads the
+`maven-tools` binary for your OS and CPU from this repository's
+[releases](https://github.com/andreygrigoriev/maven-tools/releases), checks its SHA-256 checksum
+and keeps it in `~/.local/share/maven-tools`. If `maven-tools` is already on `PATH` (Homebrew), it
+uses that instead. Set `MAVEN_TOOLS_NO_DOWNLOAD=1` to turn the download off.
+
+### Without Node.js
+
+This script installs the binary and links the skill into every agent it finds on the machine:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/andreygrigoriev/maven-tools/main/install.sh | bash
+```
+
+Pass options after `bash -s --`:
+
+| Option | Effect |
+|---|---|
+| `--agent codex` | Link only for this agent. Repeatable. IDs: `claude`, `codex`, `cursor`, `gemini`, `copilot`, `opencode`, `windsurf`, `goose`, `amp`, `agents` (the shared `~/.agents/skills`) |
+| `--version 0.2.0` | Install a specific release |
+| `--uninstall` | Remove everything it installed |
+
+Run it again to upgrade.
+
+### Claude Code plugin
+
+```text
+/plugin marketplace add andreygrigoriev/maven-tools
+/plugin install maven-tools@maven-tools
+```
+
+### Homebrew (macOS, Linux)
 
 ```bash
 brew install andreygrigoriev/tap/maven-tools
+maven-tools-install-skill        # links the bundled skill into every agent it finds
 ```
 
-This installs a native executable for macOS or Linux (arm64 or x86_64). Check it with
-`maven-tools --version`. To build from source instead, see [Build from source](#build-from-source).
+The links point at the Homebrew package, so `brew upgrade` updates the binary and the skill
+together. `maven-tools-install-skill` takes the same options as `install.sh`. To build from
+source instead, see [Build from source](#build-from-source).
 
-### 2. The agent skill
+### Agents without skill support
 
-The Homebrew package includes the skill. Link it into Claude Code's skills directory:
-
-```bash
-mkdir -p ~/.claude/skills
-ln -sfn "$(brew --prefix)/opt/maven-tools/share/maven-tools/skills/maven-pom-resolve" \
-  ~/.claude/skills/maven-pom-resolve
-```
-
-The link points at the installed package, so `brew upgrade` updates the skill along with the
-binary.
-
-Without Homebrew, copy the skill folder from the repository:
-
-```bash
-git clone --depth 1 https://github.com/andreygrigoriev/maven-tools.git
-cp -R maven-tools/skills/maven-pom-resolve ~/.claude/skills/   # or: cd maven-tools && make skill
-```
-
-Other agents that read the Agent Skills format (a folder with a `SKILL.md`) can use the same
-folder. An agent that only runs shell commands can call `maven-tools` directly: the `--json`
-output is designed to be read by a program.
+An agent that only runs shell commands can call `maven-tools` directly. The `--json` output is
+designed to be read by a program, and `maven-tools --help` lists the commands. Point the agent
+at [`SKILL.md`](skills/maven-pom-resolve/SKILL.md) (for example from `AGENTS.md`) to give it the
+same guidance the skill does.
 
 Then ask your agent something like:
 - *"Which Jackson version does this project actually use, and where do I bump it?"*
@@ -85,7 +115,7 @@ commands, with the same thresholds and scores, and delivers them differently:
 | | maven-tools (this project) | maven-tools-mcp |
 |---|---|---|
 | What you run | One native executable (39 MB) | MCP server: Docker image or a Spring Boot jar on a JVM |
-| Setup | `brew install`, link the skill | MCP client configuration, Docker running |
+| Setup | `npx skills add andreygrigoriev/maven-tools` | MCP client configuration, Docker running |
 | Startup | about 6 ms | a JVM and Spring Boot starting for each session |
 | Cost to the model's context | The skill's name and description until it's needed | Every tool definition, in clients that load them all at the start |
 | How POMs reach it | Read from disk by path, so a whole multi-module project costs no tokens | The model passes each POM's XML as a tool argument |
@@ -189,7 +219,8 @@ Limits:
 ## What the skill does
 
 [`skills/maven-pom-resolve`](skills/maven-pom-resolve/SKILL.md) teaches the agent to:
-- find the binary (through `$MAVEN_TOOLS_BIN`, `PATH`, a checkout, or the jar);
+- find the binary (through `$MAVEN_TOOLS_BIN`, `PATH`, a checkout or the jar), or download the
+  release binary on first use;
 - resolve single and multi-module projects;
 - summarize version differences across modules (`scripts/summarize.py`);
 - explain where a version comes from;
@@ -210,7 +241,7 @@ Requires JDK 25. For the native executable you also need GraalVM 25.0.2 or later
 make jar                                     # cli/target/maven-tools-cli-<version>.jar
 make native GRAALVM_HOME=/path/to/graalvm    # cli/target/maven-tools
 make install GRAALVM_HOME=/path/to/graalvm   # native build, copied to ~/.local/bin
-make skill                                   # link the skill into ~/.claude/skills
+make skill                                   # link this checkout's skill into every detected agent
 make help                                    # all targets: tests, fuzzing, the real-POM corpus
 ```
 

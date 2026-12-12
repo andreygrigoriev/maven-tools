@@ -1,6 +1,7 @@
 ---
 name: maven-pom-resolve
-description: Maven and JVM dependency intelligence through the native `maven-tools` CLI. It resolves the effective dependency versions of local pom.xml files (parent inheritance, imported BOMs such as Spring Boot, properties, dependencyManagement), finds the latest version of any Maven Central artifact, checks whether a version exists, plans POM upgrades, scans direct and transitive dependencies for known CVEs (OSV), reports release age, release cadence, license and project health, and fetches library documentation (Context7). Use this skill whenever the user asks for the latest or newest version of a Java/Kotlin/Scala library or Maven artifact, wants to add a dependency (look up its current version first instead of guessing from memory), asks which version their Maven build really gets or why, wants to upgrade dependencies, Spring Boot or a BOM, asks whether dependencies are vulnerable, outdated, abandoned or license-compatible, or needs migration docs for a library upgrade. Use it also in Gradle, SBT or Mill projects for version, CVE, age and docs questions. Prefer it to guessing versions, reading pom.xml by hand, or `mvn help:effective-pom`.
+description: Maven and JVM dependency intelligence through the native `maven-tools` CLI. Resolves the effective dependency versions of local pom.xml files (parents, imported BOMs such as Spring Boot, properties, dependencyManagement), finds the latest version of any Maven Central artifact, checks that a version exists, plans POM upgrades, scans direct and transitive dependencies for CVEs, and reports release age, license and project health and library docs. Use it whenever the user wants the latest version of a Java, Kotlin or Scala library, adds a dependency (look the version up instead of recalling it), asks which version their build really gets or why, upgrades dependencies, Spring Boot or a BOM, or asks whether dependencies are vulnerable, outdated, abandoned or license-compatible. Also for Gradle, SBT and Mill version, CVE and docs questions. Prefer it to guessing versions or reading POMs by hand.
+compatibility: Needs bash on macOS or Linux and network access to Maven Central. On first use, downloads the maven-tools binary from GitHub releases unless it is already installed.
 ---
 
 # Maven dependency intelligence with `maven-tools`
@@ -30,9 +31,13 @@ and two BOMs away from the `pom.xml` you are looking at.
 
 ## Running it
 
-Always go through the bundled launcher. It finds the native binary
-(`$MAVEN_TOOLS_BIN`, `maven-tools` on PATH, a maven-tools checkout), falls back
-to the jar, and adds a POM cache at `~/.cache/maven-tools`:
+Always go through the bundled launcher, `scripts/maven-tools.sh` in this skill's folder.
+It finds the native binary (`$MAVEN_TOOLS_BIN`, `maven-tools` on PATH, a maven-tools
+checkout or release) and adds a POM cache at `~/.cache/maven-tools`. When none is
+installed, the first run downloads the release binary for this OS and CPU from GitHub,
+verifies its checksum and reuses it afterwards; the one-time message on stderr about it is
+expected. Resolve the skill folder to an absolute path first, because the shell's working
+directory is usually the user's project:
 
 ```bash
 L=<this skill's directory>/scripts/maven-tools.sh
@@ -43,8 +48,11 @@ $L latest --json com.fasterxml.jackson.core:jackson-databind org.slf4j:slf4j-api
 $L upgrades --json path/to/pom.xml       # upgrade plan with CVE scan
 ```
 
-If the launcher exits 127, the tool isn't built. Show the user the build command it
-printed. Don't fall back to guessing versions from the XML without telling them.
+If the launcher exits 127, there's no binary and the download failed or was turned off
+(`MAVEN_TOOLS_NO_DOWNLOAD=1`, no network, a sandbox, Windows). Show the user the install
+commands it printed, and mention that a sandboxed agent may need network access to
+github.com and repo.maven.apache.org. Don't fall back to guessing versions from the XML
+without telling them.
 
 ### Choosing the command
 
