@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: add-latest-dependency
+expected_outcome: |
+  Looks up the current latest stable versions of com.github.ben-manes.caffeine:caffeine and
+  io.github.resilience4j:resilience4j-retry from Maven Central (not from memory), adds both to
+  build.gradle.kts with those versions, and reports that guava 31.1-jre has known
+  vulnerabilities (OSV), naming a fixed version that keeps the -jre variant.
+context:
+  scaffold_script: place-files.sh

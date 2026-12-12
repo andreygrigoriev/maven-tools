@@ -4,6 +4,28 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-12
+
+### Added
+
+- Dependency intelligence commands that cover all of maven-tools-mcp's tools, with the same thresholds and scores:
+  - `latest`: the latest version per release stage, with relocations;
+  - `exists`: whether versions are published;
+  - `compare`: available updates and their type, with a same-major fallback;
+  - `age`: fresh, current, aging or stale;
+  - `releases`: release cadence and a next-release estimate;
+  - `health`: health scores with vulnerability and license scans;
+  - `upgrades`: a POM upgrade plan, with release cooldown and security annotations;
+  - `vulns`: transitive vulnerability scans through deps.dev, with dependency paths;
+  - `docs search` and `docs get`: library documentation from Context7.
+- `compare`, `health` and `vulns` take `--pom` to analyze a POM's effective dependencies.
+- Vulnerability data from OSV.dev, scored from CVSS vectors, with verified fixed versions.
+- The agent skill covers the new commands and tells the agent to look up versions instead of recalling them.
+
+### Changed
+
+- `compare` defaults to `--stability prefer-stable`: a stable current version is compared only with stable releases.
+
 ## [0.1.0] - 2026-12-09
 
 First release as a standalone project. It started from

@@ -150,18 +150,69 @@ class MavenToolsCliTest {
     assertThat(run("resolve", "a.xml", "b.xml")).isEqualTo(MavenToolsCli.USAGE);
     assertThat(run("resolve", directory.resolve("missing.xml").toString()))
         .isEqualTo(MavenToolsCli.USAGE);
-    assertThat(err()).contains("unknown command: frobnicate").contains("Usage:");
+    assertThat(err()).contains("unknown command: frobnicate").contains("maven-tools --help");
   }
 
   @Test
   void helpPrintsUsage() {
     assertThat(run("--help")).isEqualTo(MavenToolsCli.OK);
-    assertThat(out()).contains("maven-tools resolve");
+    assertThat(out()).contains("Usage: maven-tools COMMAND");
   }
 
   @Test
   void versionPrintsTheBuildVersion() {
     assertThat(run("--version")).isEqualTo(MavenToolsCli.OK);
     assertThat(out().strip()).matches("maven-tools \\d+\\.\\d+\\.\\d+.*");
+  }
+
+  private int runWithWeb(FakeWeb web, String... args) {
+    return new MavenToolsCli(
+            new PrintStream(out, true, StandardCharsets.UTF_8),
+            new PrintStream(err, true, StandardCharsets.UTF_8),
+            Map.of("MAVEN_TOOLS_REPOSITORY", InsightsTest.REPO),
+            _ -> InMemoryPomFetcher.fromXml(List.of(BOM)),
+            _ -> web)
+        .run(args);
+  }
+
+  @Test
+  void latestPrintsJson() {
+    FakeWeb web =
+        new FakeWeb()
+            .get(
+                InsightsTest.metadataUrl("org.example", "lib"), FakeWeb.metadata("1.0", "2.0-RC1"));
+    assertThat(runWithWeb(web, "latest", "org.example:lib", "--json")).isEqualTo(MavenToolsCli.OK);
+    assertThat(out())
+        .startsWith("{\"dependency\":\"org.example:lib\",\"status\":\"success\",\"latest\":\"1.0\"")
+        .contains("\"latestRc\":\"2.0-RC1\"");
+  }
+
+  @Test
+  void anUnknownDependencyExitsWithStatusOne() {
+    assertThat(runWithWeb(new FakeWeb(), "latest", "org.example:none", "org.example:other"))
+        .isEqualTo(MavenToolsCli.FAILED);
+    assertThat(out()).contains("status: not_found");
+  }
+
+  @Test
+  void compareTakesTheDependenciesOfAPom() throws IOException {
+    Path pom = write("pom.xml", APP);
+    FakeWeb web =
+        new FakeWeb()
+            .get(InsightsTest.metadataUrl("org.example", "lib"), FakeWeb.metadata("1.0", "1.1"))
+            .get(InsightsTest.metadataUrl("org.example", "other"), FakeWeb.metadata("1.0"));
+    runWithWeb(web, "compare", "--pom", pom.toString(), "--no-security", "--json");
+    assertThat(out()).contains("\"dependency\":\"org.example:lib\"").contains("\"updateSummary\"");
+  }
+
+  @Test
+  void optionsThatDoNotApplyAreUsageErrors() {
+    assertThat(run("latest", "org.example:lib", "--offline")).isEqualTo(MavenToolsCli.USAGE);
+    assertThat(err()).contains("--offline does not apply to latest");
+    assertThat(run("compare", "a:b:1", "--pom", "pom.xml")).isEqualTo(MavenToolsCli.USAGE);
+    assertThat(run("latest")).isEqualTo(MavenToolsCli.USAGE);
+    assertThat(runWithWeb(new FakeWeb(), "latest", "a:b", "--stability", "nightly"))
+        .isEqualTo(MavenToolsCli.USAGE);
+    assertThat(runWithWeb(new FakeWeb(), "docs", "fetch", "x")).isEqualTo(MavenToolsCli.USAGE);
   }
 }

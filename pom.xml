@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.andreygrigoriev</groupId>
     <artifactId>maven-tools-parent</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <packaging>pom</packaging>
     <name>maven-tools-parent</name>
     <description>Build aggregator for maven-tools: a command-line effective-POM resolver and the
@@ -54,6 +54,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <maven-model-builder.version>3.10.1</maven-model-builder.version>
+        <cvss-calculator.version>1.5.1</cvss-calculator.version>
         <junit.version>6.0.3</junit.version>
         <assertj.version>3.27.7</assertj.version>
 
@@ -91,6 +92,12 @@
                 <groupId>org.apache.maven</groupId>
                 <artifactId>maven-model-builder</artifactId>
                 <version>${maven-model-builder.version}</version>
+            </dependency>
+            <!-- CVSS v2/v3/v4 base scores for OSV advisories; no dependencies of its own. -->
+            <dependency>
+                <groupId>us.springett</groupId>
+                <artifactId>cvss-calculator</artifactId>
+                <version>${cvss-calculator.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.junit</groupId>

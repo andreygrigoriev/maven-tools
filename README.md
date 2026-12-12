@@ -1,9 +1,17 @@
-# maven-tools: Maven dependency resolver CLI and agent skill
+# maven-tools: Maven dependency CLI and agent skill
 
-**A lightweight alternative to a Maven MCP server.** `maven-tools` tells you, and your AI coding
-agent, which version of each dependency a Maven `pom.xml` really uses, which parent POM or BOM
-manages it, and where to change it. It's a single native executable plus an agent skill for
-Claude Code and other agents, with no MCP server, Docker or JVM required.
+**A lightweight alternative to a Maven MCP server.** `maven-tools` gives you, and your AI coding
+agent, Maven dependency intelligence from the command line:
+- which version of each dependency a `pom.xml` really uses, which parent POM or BOM manages it,
+  and where to change it;
+- the latest version of any artifact on Maven Central;
+- upgrade plans for a POM;
+- known CVEs in direct and transitive dependencies;
+- release age, release cadence, licenses and project health;
+- library documentation.
+
+It's a single native executable plus an agent skill for Claude Code and other agents, with no MCP
+server, Docker or JVM required.
 
 [![CI](https://github.com/andreygrigoriev/maven-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/andreygrigoriev/maven-tools/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -16,6 +24,15 @@ pom.xml
   org.springframework.boot:spring-boot-starter-web  4.1.2  (managed by org.springframework.boot:spring-boot-dependencies:4.1.2)
   com.fasterxml.jackson.core:jackson-databind       2.21.7  (managed by com.fasterxml.jackson:jackson-bom:2.21.7)
   org.postgresql:postgresql                         42.7.14  (managed by org.springframework.boot:spring-boot-dependencies:4.1.2)
+
+$ maven-tools latest org.springframework.boot:spring-boot
+dependency: org.springframework.boot:spring-boot
+status: success
+latest: 4.2.0
+latestType: stable
+latestStable: 4.2.0
+totalVersions: 301
+stableVersions: 287
 ```
 
 ## Install
@@ -53,25 +70,28 @@ Other agents that read the Agent Skills format (a folder with a `SKILL.md`) can 
 folder. An agent that only runs shell commands can call `maven-tools` directly: the `--json`
 output is designed to be read by a program.
 
-Then ask your agent something like *"Which Jackson version does this project actually use, and
-where do I bump it?"* or *"Do our modules disagree on the Guava version?"*.
+Then ask your agent something like:
+- *"Which Jackson version does this project actually use, and where do I bump it?"*
+- *"Add Caffeine at the latest version."*
+- *"Upgrade our dependencies, minor and patch only."*
+- *"Are any of our dependencies, including transitive ones, vulnerable?"*
 
 ## Why a CLI and a skill instead of a Maven MCP server
 
 This project started from [maven-tools-mcp](https://github.com/arvindand/maven-tools-mcp), a
-Spring Boot MCP server with 12 tools for Maven Central. `maven-tools` keeps the part that agents
-get wrong most often, effective-POM resolution, and delivers it differently:
+Spring Boot MCP server with 12 tools for Maven Central. `maven-tools` covers all 12 as CLI
+commands, with the same thresholds and scores, and delivers them differently:
 
 | | maven-tools (this project) | maven-tools-mcp |
 |---|---|---|
-| What you run | One native executable (35 MB) | MCP server: Docker image or a Spring Boot jar on a JVM |
+| What you run | One native executable (39 MB) | MCP server: Docker image or a Spring Boot jar on a JVM |
 | Setup | `brew install`, link the skill | MCP client configuration, Docker running |
 | Startup | about 6 ms | a JVM and Spring Boot starting for each session |
 | Cost to the model's context | The skill's name and description until it's needed | Every tool definition, in clients that load them all at the start |
 | How POMs reach it | Read from disk by path, so a whole multi-module project costs no tokens | The model passes each POM's XML as a tool argument |
 | Works with | Any agent that can run a shell command, CI scripts, people in a terminal | MCP clients |
-| Offline | `--offline --cache-dir ~/.m2/repository` reads your local Maven repository | Needs Maven Central |
-| Runtime dependencies | None (plain Java compiled to a native image) | Spring Boot, Spring AI, Maven Model Builder and others |
+| Offline | `--offline --cache-dir ~/.m2/repository` reads your local Maven repository (POM resolution) | Needs Maven Central |
+| Runtime dependencies | One small library, for CVSS scores (plain Java compiled to a native image) | Spring Boot, Spring AI, Maven Model Builder and others |
 
 Resolving a Spring Boot 4.1.2 POM, with its parents and BOMs read from `~/.m2`, takes about 50 ms.
 
@@ -85,9 +105,18 @@ on every build:
 
 The current result is 0 disagreements.
 
-**When to use maven-tools-mcp instead:** if you need the latest versions on Maven Central, CVE
-and license checks, dependency age and release-cadence analysis, transitive vulnerability
-scans, or library documentation lookups, which `maven-tools` deliberately leaves out.
+| maven-tools-mcp tool | maven-tools command |
+|---|---|
+| `get_latest_version`, `check_multiple_dependencies` | `latest G:A...` |
+| `check_version_exists` | `exists G:A:V...` |
+| `compare_dependency_versions` | `compare G:A:V...` or `compare --pom POM` |
+| `analyze_dependency_age` | `age G:A...` |
+| `analyze_release_patterns` | `releases G:A` |
+| `analyze_project_health` | `health G:A[:V]...` or `health --pom POM` |
+| `analyze_pom_dependencies` | `resolve POM`, `resolve-all POM...` |
+| `recommend_pom_upgrades` | `upgrades POM` |
+| `scan_transitive_vulnerabilities` | `vulns G:A:V...` or `vulns --pom POM` |
+| `resolve_library_id`, `query_docs` | `docs search NAME`, `docs get ID --query Q` |
 
 ## What it reports
 
@@ -103,33 +132,59 @@ For the POM as a whole:
 - the edit target (version element or property) of every version the POM declares;
 - warnings for anything it could not resolve.
 
-It covers declared dependencies, not the transitive graph. For what ends up on the classpath,
-use `mvn dependency:tree`.
+Resolution covers declared dependencies, not the transitive graph. For what ends up on the
+classpath, use `mvn dependency:tree`.
+
+The other commands answer from public services:
+- versions and publish dates from Maven Central (or `--repo`);
+- vulnerabilities from [OSV.dev](https://osv.dev), scored from their CVSS vectors, each with a
+  fixed version that OSV confirms clean;
+- transitive dependency graphs from [deps.dev](https://deps.dev);
+- documentation from [Context7](https://context7.com). Set `CONTEXT7_API_KEY` for a higher rate
+  limit.
 
 ## Usage
 
 ```bash
-maven-tools resolve [options] POM          # one POM
-maven-tools resolve-all [options] POM...   # all modules of a multi-module project
-maven-tools --version
+maven-tools resolve [options] POM            # one POM
+maven-tools resolve-all [options] POM...     # all modules of a multi-module project
+maven-tools upgrades POM                     # upgrade plan: edits to make, entries to review
+maven-tools latest G:A...                    # latest version per release stage
+maven-tools exists G:A:V...                  # is the version published?
+maven-tools compare G:A:V... | --pom POM     # updates available, with CVEs
+maven-tools age G:A...                       # fresh, current, aging or stale
+maven-tools releases G:A                     # release cadence and next-release estimate
+maven-tools health G:A[:V]... | --pom POM    # health score with CVE and license scans
+maven-tools vulns G:A:V... | --pom POM       # CVEs in transitive dependencies, with paths
+maven-tools docs search NAME                 # find a library on Context7
+maven-tools docs get ID --query Q            # fetch its documentation
+maven-tools --help                           # every command and option
 ```
+
+`G:A` is `groupId:artifactId`; `G:A:V` adds a version.
 
 | Option | Meaning |
 |---|---|
 | `--json` | JSON output (one object for `resolve`, an array for `resolve-all`) |
+| `--stability S` | `latest`, `compare`, `health`: `prefer-stable` (default), `stable` or `all` |
+| `--pom POM` | `compare`, `health`, `vulns`: use the POM's dependencies at their effective versions |
+| `--no-security` | `compare`, `health`, `upgrades`: skip the vulnerability scan |
+| `--mode M`, `--min-release-age DAYS` | `upgrades`: `minor-patch` (default) or `all`; skip versions newer than DAYS |
 | `--repo URL` | Repository for parents and BOMs. Default: Maven Central, or `$MAVEN_TOOLS_REPOSITORY`. |
 | `--cache-dir DIR` | Keep downloaded release POMs in `DIR` (`$MAVEN_TOOLS_CACHE_DIR`) |
 | `--offline` | Never contact a repository; use `--sideload` and the cache only. `--offline --cache-dir ~/.m2/repository` reads your local Maven repository. |
 | `--sideload FILE` | Make an unpublished POM (a sibling module, an unreleased parent) available; repeatable |
 | `--timeout SECONDS` | Network timeout per request (default 30) |
 
-Exit status: 0 on success, 1 when a POM could not be resolved, 2 on a usage error. `resolve-all`
-reports a failing POM in place and continues with the others.
+Exit status: 0 on success, 1 when a POM or dependency could not be resolved, 2 on a usage error.
+`resolve-all` and the multi-coordinate commands report a failure in place and continue with the
+others.
 
 Limits:
 - only `activeByDefault` profiles apply (no `-P`);
 - `settings.xml`, mirrors and POM-declared repositories are not read (use `--repo`);
-- Gradle, SBT and Mill builds are not supported.
+- POM resolution reads Maven POMs only. For Gradle, SBT or Mill builds, use the coordinate-based
+  commands.
 
 ## What the skill does
 
@@ -138,10 +193,13 @@ Limits:
 - resolve single and multi-module projects;
 - summarize version differences across modules (`scripts/summarize.py`);
 - explain where a version comes from;
-- edit the right place (property, BOM import or parent) and check the result.
+- edit the right place (property, BOM import or parent) and check the result;
+- look up latest versions instead of recalling stale ones from training data;
+- plan and apply upgrades, check CVEs (including transitive ones), and fetch migration docs.
 
-It triggers on questions about Maven dependency versions, BOM and Spring Boot upgrades, and
-modules that disagree on a version. Its evaluation cases are in
+It triggers on questions about dependency versions, adding dependencies, BOM and Spring Boot
+upgrades, vulnerabilities, outdated or abandoned libraries, and modules that disagree on a
+version. Its evaluation cases are in
 [`skills/maven-pom-resolve/evals`](skills/maven-pom-resolve/evals).
 
 ## Build from source
@@ -182,14 +240,17 @@ supports only MCP tools, use [maven-tools-mcp](https://github.com/arvindand/mave
 Maven and a build environment. `maven-tools` answers the question you usually have, "which
 version, set where?", in milliseconds and without Maven.
 
-**Does it work with Gradle?** No, only Maven POMs.
+**Does it work with Gradle?** POM resolution and `upgrades` read Maven POMs only. The
+coordinate-based commands (`latest`, `compare`, `vulns`, `health` and the rest) work for any JVM
+build.
 
 ## Acknowledgements
 
 This project started from, and was inspired by,
 [maven-tools-mcp](https://github.com/arvindand/maven-tools-mcp) by Arvind Menon
 ([@arvindand](https://github.com/arvindand)), an MCP server for Maven dependency intelligence.
-Its POM parser and resolver facade are the base this CLI grew from.
+Its POM parser and resolver facade are the base this CLI grew from, and the dependency
+intelligence commands port its tools' logic.
 
 The resolver's algorithm shape follows [maxxq-org/maxxq-maven](https://github.com/maxxq-org/maxxq-maven)
 (MIT, Guy Chauliac), scoped here to declared-dependency resolution. See [`NOTICE`](NOTICE).

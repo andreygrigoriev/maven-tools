@@ -1,12 +1,23 @@
 ---
 name: maven-pom-resolve
-description: Resolve the effective dependency versions of local Maven pom.xml files with the native `maven-tools` executable, applying parent POM inheritance, imported BOMs (Spring Boot, Spring Cloud, Jackson, Quarkus…), properties and dependencyManagement. It answers which version of a library a project or module really uses, which BOM or parent manages it, and where to edit it. Use this skill when the user asks which version of X their Maven build gets, why a module ends up on an unexpected version, whether modules disagree on a version, what a Spring Boot or other BOM upgrade would change, or where to change a version (property, BOM import or explicit version). Also use it before proposing dependency upgrades in a Maven repo, even if the user does not mention the tool. Prefer it to reading pom.xml by hand or running `mvn help:effective-pom`.
+description: Maven and JVM dependency intelligence through the native `maven-tools` CLI. It resolves the effective dependency versions of local pom.xml files (parent inheritance, imported BOMs such as Spring Boot, properties, dependencyManagement), finds the latest version of any Maven Central artifact, checks whether a version exists, plans POM upgrades, scans direct and transitive dependencies for known CVEs (OSV), reports release age, release cadence, license and project health, and fetches library documentation (Context7). Use this skill whenever the user asks for the latest or newest version of a Java/Kotlin/Scala library or Maven artifact, wants to add a dependency (look up its current version first instead of guessing from memory), asks which version their Maven build really gets or why, wants to upgrade dependencies, Spring Boot or a BOM, asks whether dependencies are vulnerable, outdated, abandoned or license-compatible, or needs migration docs for a library upgrade. Use it also in Gradle, SBT or Mill projects for version, CVE, age and docs questions. Prefer it to guessing versions, reading pom.xml by hand, or `mvn help:effective-pom`.
 ---
 
-# Resolving Maven POMs with `maven-tools`
+# Maven dependency intelligence with `maven-tools`
 
-`maven-tools` is a small native binary (from the `cli` module of maven-tools). It
-computes what Maven would compute for **declared** dependencies:
+`maven-tools` is a small native binary (from the `cli` module of maven-tools) with two
+jobs:
+
+1. **POM resolution** (`resolve`, `resolve-all`, `upgrades`): what Maven would compute
+   for the declared dependencies of local POMs.
+2. **Dependency intelligence** (`latest`, `exists`, `compare`, `age`, `releases`,
+   `health`, `vulns`, `docs`): facts from Maven Central, OSV.dev, deps.dev and
+   Context7. These work for any JVM build tool, since they take coordinates.
+
+Your training data has stale version numbers. Whenever you are about to write a version
+into a build file or recommend one, look it up with `latest` instead of recalling it.
+
+POM resolution computes:
 - parent chains, with child-wins inheritance;
 - `activeByDefault` profiles;
 - property interpolation, including `${project.version}` in parents;
@@ -28,6 +39,8 @@ L=<this skill's directory>/scripts/maven-tools.sh
 $L --which                               # check which executable will run
 $L resolve --json path/to/pom.xml        # one POM
 $L resolve-all --json pom.xml mod-a/pom.xml mod-b/pom.xml   # multi-module
+$L latest --json com.fasterxml.jackson.core:jackson-databind org.slf4j:slf4j-api
+$L upgrades --json path/to/pom.xml       # upgrade plan with CVE scan
 ```
 
 If the launcher exits 127, the tool isn't built. Show the user the build command it
@@ -74,7 +87,71 @@ It lists:
 
 Pass a substring such as `jackson-databind` to focus on one library.
 
-## Reading the result
+## Dependency intelligence
+
+Coordinates are `groupId:artifactId` or `groupId:artifactId:version`. Most commands take
+several at once, and run them concurrently, so batch them into one call. `compare`,
+`health` and `vulns` also accept `--pom path/to/pom.xml` instead of coordinates: they
+then use the POM's dependencies at their effective (BOM-managed) versions. All of them
+need network access.
+
+| Question | Command |
+|---|---|
+| Latest version to add or bump to | `latest G:A...` (`--stability stable` for stable only) |
+| Does version X exist? | `exists G:A:V...` |
+| What updates do these versions have, and are they vulnerable? | `compare G:A:V... \| --pom POM` |
+| What should I change in this pom.xml? | `upgrades POM` (`--mode all` to include majors, `--min-release-age 7` for a cooldown) |
+| Known CVEs, including transitive ones | `vulns G:A:V... \| --pom POM` |
+| Is this library maintained? | `age G:A...`, `releases G:A` |
+| Overall dependency audit | `health G:A[:V]... \| --pom POM` (scores freshness, maintenance, CVEs, licenses) |
+| How do I migrate / use this library? | `docs search NAME`, then `docs get /org/project --query "..."` |
+
+How to read them:
+
+- **`latest`**: `latest` follows `--stability` (default: newest stable, else newest
+  pre-release). `latestRc`, `latestMilestone`, `latestBeta` and `latestAlpha` appear
+  only when newer than the latest stable. When `note` says versions span platform
+  variants (Guava's `-jre`/`-android`), pick the variant the project already uses, or run
+  `compare` with the current version, which keeps the variant. A `relocation` means the
+  artifact moved: recommend the new coordinates.
+- **`compare`**: `updateType` is major, minor, patch or none. With `--stability stable`,
+  a major update also gets `sameMajorStableFallback`, the newest version without
+  breaking changes. `security.fixedInVersion` is the lowest compatible version OSV
+  confirms clean. It can be lower than `latestVersion`, and is the conservative fix.
+- **`upgrades`**: `deterministicActions` are safe edits. Each has `kind`
+  (`explicit_bump`, `bom_bump` for a parent or BOM import, `managed_decl_bump`,
+  `plugin_bump`, `plugin_dep_bump`) and `editTarget`/`propertyName`, which say whether
+  to edit the version element or a property. `needsAttention` lists what needs a
+  decision:
+  - `vulnerable`: no action fixes it (often a BOM-managed version; bump the BOM, or
+    pin a property);
+  - `major_available`;
+  - `conflict`: competing BOMs;
+  - `explicit_override`: a version written over a managed one;
+  - `property_override`: a child pins a parent's property;
+  - `relocated`.
+
+  Apply the actions, rerun `resolve` to confirm the effective versions, and present the
+  `needsAttention` entries as choices for the user.
+- **`vulns`**: `findings` carry `introducedBy[].path`, the chain from the direct
+  dependency to the vulnerable one. Fix a transitive finding by upgrading the direct
+  dependency (or the BOM) that pulls it in, or by managing the transitive version in
+  `dependencyManagement`. deps.dev resolves each dependency on its own, without the
+  project's BOMs, so confirm findings with `mvn dependency:tree` before claiming the
+  project ships them (the output says so in `warnings`).
+- **`age` / `releases` / `health`**: `ageClassification` is fresh (≤30 days), current
+  (≤180), aging (≤2 years) or stale. `maintenanceLevel` and `healthScore` (0–100) come
+  from release history, CVEs and licenses. Strong-copyleft licenses (GPL, AGPL) are
+  flagged under `licenseFindings`; mention them when the project might be distributed.
+- **`docsQuery`**: present on upgrade and stale results. Pass it to `docs get` to fetch
+  the migration guide before making a major upgrade.
+- **Security `status`**: `UNKNOWN` means the scan failed, not that the version is
+  clean. Say so rather than reporting no vulnerabilities.
+
+Exit codes are the same as for resolution. A `not_found` or `error` result gives exit 1;
+results for the other coordinates are still printed.
+
+## Reading the resolution result
 
 Each result (`resolve` prints one object; `resolve-all` prints an array) has these fields.
 
@@ -128,10 +205,14 @@ Exit codes: 0 ok, 1 a POM failed (invalid XML, budget, timeout), 2 usage error.
 
 ## Limits (say so when they matter)
 
-- Only declared dependencies are covered, not the transitive graph. For "what ends up
-  on my classpath" or transitive CVEs, use `mvn dependency:tree`.
+- `resolve` covers declared dependencies only, not the transitive graph. `vulns` covers
+  transitive dependencies, but through deps.dev's per-dependency resolution. For
+  "what ends up on my classpath", use `mvn dependency:tree`.
 - Only `activeByDefault` profiles apply; there is no `-P`. If the answer hinges on a
   profile, say so, or temporarily mark the profile `activeByDefault` in a copy.
 - `settings.xml`, mirrors, credentials and POM-declared `<repositories>` aren't read.
   Use `--repo` or `--offline`.
-- Gradle, SBT and Mill builds aren't supported. It reads Maven POM XML only.
+- POM resolution reads Maven POM XML only. For Gradle, SBT or Mill, use the
+  coordinate-based commands with the versions from the build file.
+- Context7 allows few anonymous requests. If `docs` reports a rate limit, tell the
+  user they can set `CONTEXT7_API_KEY`.

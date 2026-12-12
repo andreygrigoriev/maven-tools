@@ -1,19 +1,39 @@
 # Architecture
 
-`maven-tools` is a plain-Java command-line resolver for Maven POMs, plus an agent skill that
-drives it. It has no framework and no runtime dependencies beyond the JDK, and it compiles to a
-native executable with GraalVM.
+`maven-tools` is a plain-Java command-line resolver for Maven POMs and a dependency intelligence
+client for Maven Central, OSV.dev, deps.dev and Context7, plus an agent skill that drives it. It
+has no framework; its only runtime dependency beyond the JDK is cvss-calculator, in the CLI. It
+compiles to a native executable with GraalVM.
 
 ## Modules
 
 | Module | Artifact | Contents |
 |---|---|---|
-| `core` | `maven-tools-core` | Coordinates, the raw POM parser, `PomResolver`, result assembly and the custom engine. No runtime dependencies; the build bans Maven's model builder. |
+| `core` | `maven-tools-core` | Coordinates, the raw POM parser, `PomResolver`, result assembly, the custom engine and the version comparator (with a vendored copy of Maven's `ComparableVersion`). No runtime dependencies; the build bans Maven's model builder. |
 | `pom-maven` | `maven-tools-pom-maven` | `MavenModelEngine` (Apache Maven Model Builder 3.10.1) and the differential tests. Used as the test oracle only; the CLI does not depend on it. |
-| `cli` | `maven-tools-cli` | The `maven-tools` command: a shaded jar and, with `-Pnative-cli`, a native executable. |
+| `cli` | `maven-tools-cli` | The `maven-tools` command: a shaded jar and, with `-Pnative-cli`, a native executable. Also the network commands, described below. |
 | `skills/maven-pom-resolve` | — | The agent skill: `SKILL.md`, a launcher that finds the executable, a multi-module summarizer and evaluation cases. |
 
 The root POM enforces Java 25 and bans Spring artifacts in every module.
+
+## Network commands
+
+The dependency intelligence commands live in `cli` and share a few small classes:
+
+| Class | Role |
+|---|---|
+| `Web` | `java.net.http` client: one retry on 429/5xx (honoring `Retry-After`, at most 10 s), a 32 MiB body limit, no HTTPS-to-HTTP redirects. |
+| `Batch` | Runs per-coordinate work on virtual threads, 10 at a time, keeping the input order. |
+| `JsonReader`, `Tree` | A minimal JSON parser for API responses, and the ordered map every command returns, printed as JSON or as an indented outline. |
+| `MavenRepository`, `PomFacts` | Versions from `maven-metadata.xml` (sorted with `VersionComparator`), publish times from the POM's `Last-Modified`, and licenses, parents and relocations from POMs. |
+| `Security` | OSV.dev queries. A batch query first skips clean versions; then each remaining version gets its full records, CVSS-scored, with a fixed version that OSV confirms clean. A failed query gives `UNKNOWN`, never clean. |
+| `Insights` | `latest`, `exists`, `compare`, `age`, `releases`, `health`. |
+| `Upgrades` | `upgrades`, built on the resolver's result: version edits plus entries that need a decision. |
+| `TransitiveScan` | `vulns`: deps.dev graphs per root, BFS for shortest paths, then `Security` over every distinct node. |
+| `Context7` | `docs`. |
+
+Thresholds, scores and output fields follow maven-tools-mcp's tools, so results are comparable.
+Tests use a `FakeWeb` with canned responses and never touch the network.
 
 ## Resolution flow
 
