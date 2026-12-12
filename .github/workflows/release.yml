@@ -84,7 +84,8 @@ jobs:
       - name: Build native executable (Windows)
         if: matrix.os == 'windows'
         shell: pwsh
-        run: .\mvnw.cmd -B -pl cli -am -Pnative-cli package -DskipTests
+        # quoted: PowerShell would otherwise mangle the -D and -P arguments
+        run: .\mvnw.cmd -B -pl cli -am '-Pnative-cli' '-DskipTests' package
       - name: Build native executable (Linux, in Oracle Linux 8)
         if: matrix.os == 'linux'
         run: |
