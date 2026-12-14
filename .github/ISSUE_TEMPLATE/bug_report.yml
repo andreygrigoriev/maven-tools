@@ -1,0 +1,46 @@
+name: Bug report
+description: A wrong resolved version, a crash, or a command that misbehaves
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `maven-tools --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options: [macOS, Linux, Windows, Other]
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      placeholder: maven-tools resolve pom.xml --json
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The output you got. Paste text, not screenshots.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: For a wrong version, what `mvn help:effective-pom` reports for that dependency.
+    validations:
+      required: true
+  - type: textarea
+    id: pom
+    attributes:
+      label: POM to reproduce
+      description: The smallest POM (and parent/BOM coordinates) that shows the problem, if it is about POM resolution.
+      render: xml
